@@ -1,0 +1,6 @@
+# Thêm trong Dashboard > Edit > Add Card > Ricoh IM C4500 • Chốt số & Hạn mức
+# Có thể bỏ host để thẻ tự chọn máy Ricoh đầu tiên.
+type: custom:ricoh-im-c4500-quota
+title: Chỉ tiêu in kỳ hiện tại
+host: 192.168.202.15
+appearance: auto

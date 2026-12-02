@@ -1,0 +1,43 @@
+set_closing_counters:
+  name: Lưu số chốt kỳ in Ricoh
+  description: >-
+    Lưu hai tổng counter tích lũy và ngày chốt thực tế để bắt đầu kỳ theo dõi mới.
+    Không yêu cầu ngày chốt cố định. new_period=false sửa kỳ hiện tại mà không lưu lịch sử.
+  fields:
+    entry_id:
+      name: Mã cấu hình tích hợp
+      description: Giá trị ricoh_entry_id trong thuộc tính sensor Ricoh.
+      required: true
+      example: "01JQ123456ABC"
+      selector:
+        text: {}
+    closing_date:
+      name: Ngày chốt
+      description: Ngày trên biên bản chốt, không cần là ngày cuối tháng.
+      required: true
+      selector:
+        date: {}
+    bw_counter:
+      name: Tổng counter đen trắng
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 2147483647
+          step: 1
+          mode: box
+    color_counter:
+      name: Tổng counter màu
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 2147483647
+          step: 1
+          mode: box
+    new_period:
+      name: Chốt kỳ mới
+      description: Tắt nếu chỉ sửa số chốt đã nhập.
+      default: true
+      selector:
+        boolean: {}

@@ -2,7 +2,7 @@
 
 Target: https://github.com/khaisilk1910/ricoh_im_c4500_full_monitoring
 
-The GitHub repository currently contains an earlier 0.1.7 version; this package replaces it with 0.2.0 while preserving the Home Assistant integration domain `ricoh_im4500`.
+This release replaces an older repository version with 0.3.0 while preserving the Home Assistant integration domain `ricoh_im4500`.
 
 ## Using the GitHub website
 
@@ -10,7 +10,7 @@ The GitHub repository currently contains an earlier 0.1.7 version; this package 
 2. Open the target repository on GitHub, branch **main**.
 3. Upload the extracted **contents** to the repository root, including hidden `.github/` and `.gitignore` files. GitHub's web uploader may not replace old files cleanly; the Git method below is recommended for a large upgrade.
 4. In GitHub repository settings, ensure the repository is **Public**, **Issues** are enabled, and add description/topics.
-5. Check **Actions**. After the checks pass and live installation is verified, create a GitHub Release tagged `v0.2.0`.
+5. Check **Actions**. After the checks pass and live installation is verified, create a GitHub Release tagged `v0.3.0`.
 
 ## Using Git (recommended)
 
@@ -19,18 +19,18 @@ git clone https://github.com/khaisilk1910/ricoh_im_c4500_full_monitoring.git
 cd ricoh_im_c4500_full_monitoring
 # Extract the ZIP file contents to this directory, overwriting existing files.
 git add -A
-git commit -m "Release v0.2.0 with Lovelace UI, toner and faults"
+git commit -m "Release v0.3.0 with manual closing quota card"
 git push origin main
 ```
 
 Then, after testing on Home Assistant:
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
-On GitHub choose **Releases → Draft a new release → tag v0.2.0 → Publish release**.
+On GitHub choose **Releases → Draft a new release → tag v0.3.0 → Publish release**.
 
 ## Quick install links
 

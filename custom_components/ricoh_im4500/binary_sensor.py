@@ -29,6 +29,9 @@ async def async_setup_entry(
         added.update(keys)
         async_add_entities([RicohProblemBinarySensor(coordinator, entry, key) for key in keys])
 
+    async_add_entities([RicohQuotaWarning(coordinator, entry, key)
+                        for key in ("quota_bw_warning_reached", "quota_color_warning_reached",
+                                    "quota_bw_limit_reached", "quota_color_limit_reached")])
     add_new()
     entry.async_on_unload(coordinator.async_add_listener(add_new))
 
@@ -74,4 +77,49 @@ class RicohProblemBinarySensor(CoordinatorEntity[RicohCoordinator], BinarySensor
     def extra_state_attributes(self):
         metric = self.coordinator.data.metrics.get(self.key)
         return {**metric.attributes, "ricoh_metric_key": self.key,
-                "ricoh_host": self.coordinator.config_entry.data[CONF_HOST]} if metric else {}
+                "ricoh_host": self.coordinator.config_entry.data[CONF_HOST],
+                "ricoh_entry_id": self.coordinator.config_entry.entry_id} if metric else {}
+
+
+class RicohQuotaWarning(CoordinatorEntity[RicohCoordinator], BinarySensorEntity):
+    _attr_has_entity_name = True
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_icon = "mdi:alert-circle-outline"
+
+    def __init__(self, coordinator: RicohCoordinator, entry: ConfigEntry, key: str):
+        super().__init__(coordinator)
+        self.key = key
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_name = {
+            "quota_bw_warning_reached": "Đạt cảnh báo hạn mức đen trắng",
+            "quota_color_warning_reached": "Đạt cảnh báo hạn mức màu",
+            "quota_bw_limit_reached": "Vượt hạn mức đen trắng",
+            "quota_color_limit_reached": "Vượt hạn mức màu",
+        }[key]
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)}, name=f"Ricoh ({entry.data[CONF_HOST]})",
+            manufacturer="Ricoh", model="Ricoh IM C4500",
+        )
+
+    @property
+    def available(self):
+        status = self.coordinator.quota.status(self.coordinator.data.metrics if self.coordinator.data else None)
+        return (bool(self.coordinator.last_update_success) and
+                status["baseline"] is not None and
+                status["bw" if "_bw_" in self.key else "color"] is not None)
+
+    @property
+    def is_on(self):
+        status = self.coordinator.quota.status(self.coordinator.data.metrics if self.coordinator.data else None)
+        key = "bw" if "_bw_" in self.key else "color"
+        used = status[key]
+        if used is None:
+            return None
+        threshold = status["limits"][f"{key}_{'warning' if 'warning' in self.key else 'limit'}"]
+        return used >= threshold
+
+    @property
+    def extra_state_attributes(self):
+        return {"ricoh_metric_key": self.key,
+                "ricoh_host": self.coordinator.config_entry.data[CONF_HOST],
+                "ricoh_entry_id": self.coordinator.config_entry.entry_id}

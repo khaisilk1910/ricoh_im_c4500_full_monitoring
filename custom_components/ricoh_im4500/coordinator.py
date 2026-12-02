@@ -36,6 +36,8 @@ class RicohCoordinator(DataUpdateCoordinator[Snapshot]):
             _LOGGER.warning("Ricoh SNMP poll failed entry=%s type=%s details=%s",
                             self._entry_id, type(exc).__name__, exc)
             raise UpdateFailed(f"Ricoh SNMP poll failed ({type(exc).__name__}): {exc}") from exc
+        if hasattr(self, "quota"):
+            await self.quota.async_check(result.metrics)
         elapsed = monotonic() - start
         old = self.data.metrics.get("printer_problem") if self.data else None
         new = result.metrics.get("printer_problem")

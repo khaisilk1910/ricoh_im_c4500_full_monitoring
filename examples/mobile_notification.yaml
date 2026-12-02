@@ -1,0 +1,25 @@
+# Tùy chọn: gửi thông báo điện thoại KHI sensor vượt ngưỡng.
+# Thay entity_id và tên mobile_app theo HA thực tế.
+# Mặc định integration đã gửi Persistent Notification, không cần automation này.
+- alias: 'Ricoh - Đen trắng vượt ngưỡng kỳ chốt'
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.ricoh_dat_canh_bao_han_muc_den_trang
+      to: 'on'
+  actions:
+    - action: notify.mobile_app_thay_bang_dien_thoai_cua_ban
+      data:
+        title: 'Ricoh C4500: Cảnh báo đen trắng'
+        message: 'Kỳ chốt hiện tại đã đạt 2.000 trang B&W trên hạn mức 2.500.'
+  mode: single
+- alias: 'Ricoh - Màu vượt ngưỡng kỳ chốt'
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.ricoh_dat_canh_bao_han_muc_mau
+      to: 'on'
+  actions:
+    - action: notify.mobile_app_thay_bang_dien_thoai_cua_ban
+      data:
+        title: 'Ricoh C4500: Cảnh báo màu'
+        message: 'Kỳ chốt hiện tại đã đạt 450 trang màu trên hạn mức 500.'
+  mode: single

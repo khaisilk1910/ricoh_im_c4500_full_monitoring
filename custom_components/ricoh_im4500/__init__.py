@@ -7,6 +7,12 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+import voluptuous as vol
+
+from homeassistant.const import CONF_HOST
+from homeassistant.exceptions import ServiceValidationError
+
+from .quota import QuotaManager
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
@@ -20,7 +26,7 @@ from .snmp_client import RicohSnmpClient
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 _CARD_URL = "/ricoh-im-c4500/ricoh-im-c4500-card.js"
-_CARD_RESOURCE = f"{_CARD_URL}?v=0.2.0"
+_CARD_RESOURCE = f"{_CARD_URL}?v=0.3.0"
 
 
 async def _async_register_card_resource(hass: HomeAssistant) -> None:
@@ -84,11 +90,48 @@ async def _async_frontend_setup(hass: HomeAssistant) -> None:
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _schedule_register)
 
 
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Register one HA service for all Ricoh entries (no blocking I/O)."""
+    service_schema = vol.Schema({
+        vol.Required("entry_id"): str,
+        vol.Required("bw_counter"): vol.All(vol.Coerce(int), vol.Range(min=0, max=2147483647)),
+        vol.Required("color_counter"): vol.All(vol.Coerce(int), vol.Range(min=0, max=2147483647)),
+        vol.Required("closing_date"): str,
+        vol.Optional("new_period", default=True): bool,
+    })
+
+    async def async_set_closing_counters(call):
+        entry_id = call.data["entry_id"]
+        coordinator = hass.data.get(DOMAIN, {}).get(entry_id)
+        if not isinstance(coordinator, RicohCoordinator):
+            raise ServiceValidationError("Ricoh config entry was not found or is not loaded")
+        quota = coordinator.quota
+        try:
+            await quota.async_set_baseline(
+                bw=call.data["bw_counter"], color=call.data["color_counter"],
+                closing_date=call.data["closing_date"],
+                current=quota.readings(coordinator.data.metrics if coordinator.data else None),
+                new_period=call.data["new_period"],
+            )
+        except ValueError as exc:
+            raise ServiceValidationError(str(exc)) from exc
+        if coordinator.data is not None:
+            await quota.async_check(coordinator.data.metrics)
+
+    hass.services.async_register(DOMAIN, "set_closing_counters", async_set_closing_counters,
+                                 schema=service_schema)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Forward platforms before scheduling a potentially long initial walk."""
     await _async_frontend_setup(hass)
     client = RicohSnmpClient(dict(entry.data))
     coordinator = RicohCoordinator(hass, entry, client)
+    coordinator.quota = QuotaManager(
+        hass, entry.entry_id, coordinator.async_update_listeners,
+    )
+    await coordinator.quota.async_load()  # small local JSON, never polls the printer
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     try:
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

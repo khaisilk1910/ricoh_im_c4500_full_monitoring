@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a problem with Ricoh IM C4500 Full Monitoring
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include passwords, SNMP community strings or auth/privacy keys."
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.11.3"
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Printer model
+      placeholder: "Ricoh IM C4500"
+  - type: dropdown
+    id: snmp
+    attributes:
+      label: SNMP version
+      options: ["v2c", "v3 authPriv", "other"]
+  - type: textarea
+    id: problem
+    attributes:
+      label: Description and steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Home Assistant logs
+      description: Do not share credentials or secrets.

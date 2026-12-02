@@ -1,8 +1,8 @@
-/* Ricoh IM C4500 Full Monitoring – Lovelace custom card v0.2.0
+/* Ricoh IM C4500 Full Monitoring – Lovelace custom card v0.3.0
  * Vanilla Web Component: no dependencies, no timers, no SNMP or network calls.
  * Uses real Home Assistant entities and never invents unavailable readings.
  */
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const ID = 'ricoh-im-c4500-card';
 const hostLabel = (h) => (h || '').trim();
 const safe = (v) => String(v ?? '').replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -65,11 +65,11 @@ function pickAlertLines(map) {
 class RicohCard extends HTMLElement {
   static getStubConfig() { return {title:'Ricoh IM C4500',view:'all',appearance:'auto',show_counter:true,show_toner:true,show_faults:true,show_footer:true}; }
   static getConfigElement() { return document.createElement('ricoh-im-c4500-editor'); }
-  getGridOptions() { const rows={all:13,alerts:4,counters:7,toner:6};return {columns:12,min_columns:4,rows:rows[this._config.view]||13,min_rows:2}; }
+  getGridOptions() { const rows={all:13,alerts:4,counters:7,toner:6,quota:10};return {columns:12,min_columns:4,rows:rows[this._config.view]||13,min_rows:2}; }
   constructor() {super();this.attachShadow({mode:'open'});this._config=this.constructor.getStubConfig();this._hass=null;this._raf=0;}
   setConfig(config) { if (!config || typeof config !== 'object') throw new Error('Cấu hình Ricoh không hợp lệ');this._config={...this.constructor.getStubConfig(),...config};this._schedule(); }
   set hass(hass) {this._hass=hass;this._schedule();}
-  getCardSize() {const v=this._config.view;return v==='alerts'?3:v==='counters'?4:v==='toner'?3:8;}
+  getCardSize() {const v=this._config.view;return v==='alerts'?3:v==='counters'?4:v==='toner'?3:v==='quota'?7:8;}
   connectedCallback(){this._schedule();}
   disconnectedCallback(){if(this._raf)cancelAnimationFrame(this._raf);this._raf=0;}
   _schedule(){if(!this.isConnected||this._raf)return;this._raf=requestAnimationFrame(()=>{this._raf=0;this._render();});}
@@ -161,6 +161,125 @@ class RicohCard extends HTMLElement {
   }
 }
 
+
+/* Manual billing cycles are persisted by the integration, never by browser storage.
+ * No extra polling: read existing summary counters and quota sensors. */
+const QUOTA_CSS = `
+.quota-intro{color:var(--rc-sub);font-size:12px;line-height:1.55;margin:0 0 15px}
+.quota-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quota-tile{background:var(--rc-pane);border:1px solid var(--rc-rule);padding:16px 14px;border-radius:17px;min-width:0}
+.quota-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:750}
+.quota-caption{margin-top:7px;font-size:11px;color:var(--rc-sub)}
+.quota-val{font-variant-numeric:tabular-nums;letter-spacing:-.5px;margin-top:7px;font-size:25px;font-weight:800}
+.quota-track{height:9px;background:var(--rc-rule);border-radius:8px;overflow:hidden;margin-top:12px}
+.quota-bar{height:100%;background:linear-gradient(90deg,#4d9abc,#677fdd);border-radius:8px}
+.quota-bar.warn{background:linear-gradient(90deg,#de9b35,#e67f4e)}
+.quota-bar.over{background:linear-gradient(90deg,#da4b57,#ea6777)}
+.quota-note{color:var(--rc-sub);font-size:11px;margin-top:10px}
+.quota-badge{border-radius:20px;background:var(--rc-soft);padding:5px 9px;font-size:10px;font-weight:800;color:var(--rc-sub);white-space:nowrap}
+.quota-badge.warn{color:#b47416;background:#fff0d8}.quota-badge.over{color:#bd394b;background:#ffe3e7}
+.quota-form{background:var(--rc-pane);border-radius:18px;border:1px solid var(--rc-rule);padding:17px;margin-top:16px}
+.quota-form-title{font-weight:760;font-size:13px;display:flex;align-items:center;gap:9px;margin-bottom:5px}
+.quota-help{font-size:11px;line-height:1.5;color:var(--rc-sub);margin:0 0 14px}
+.quota-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quota-field{display:grid;gap:5px;min-width:0}.quota-field.date-field{grid-column:1/-1}
+.quota-field label{font-size:11px;color:var(--rc-sub);font-weight:680}
+.quota-field input{box-sizing:border-box;width:100%;height:42px;min-width:0;border:1px solid var(--rc-rule);border-radius:11px;background:var(--rc-base);color:var(--rc-ink);font:600 14px inherit;font-family:inherit;padding:0 10px}
+.quota-field input:focus{outline:2px solid #5596bf;outline-offset:1px}
+.quota-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.quota-button{flex:1;min-width:134px;appearance:none;cursor:pointer;border-radius:11px;border:1px solid var(--rc-rule);background:var(--rc-base);color:var(--rc-ink);font:700 12px inherit;font-family:inherit;font-weight:700;font-size:12px;padding:11px 12px}
+.quota-button.primary{background:#254f85;border-color:#254f85;color:#fff}
+.quota-button:disabled{opacity:.5;cursor:wait}
+.quota-flash{font-size:12px;margin-top:11px;padding:10px 11px;border-radius:9px;background:#e8f6f0;color:#186b51;overflow-wrap:anywhere}
+.quota-flash.err{background:#fff0eb;color:#ad4037}
+.quota-history{margin-top:12px;color:var(--rc-sub);font-size:11px}
+.quota-history summary{cursor:pointer;font-weight:650;padding:7px 0}
+.quota-history table{width:100%;font-size:11px;border-collapse:collapse;color:var(--rc-ink)}
+.quota-history td{padding:8px 5px;border-top:1px solid var(--rc-rule)}
+.quota-history td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:410px){.quota-tiles{gap:8px}.quota-tile{padding:12px 10px}.quota-val{font-size:21px}}
+`;
+class RicohQuotaCard extends RicohCard {
+  static getStubConfig(){return {...RicohCard.getStubConfig(),view:'quota',title:'Ricoh • Chỉ tiêu in theo kỳ'};}
+  constructor(){super();this._draft=null;this._saving=false;this._flash='';this._flashError=false;}
+  _quotaTile(map,color,limits){
+    const isBW=color==='bw';
+    const label=isBW?'ĐEN TRẮNG':'MÀU';
+    const used=numeric(entity(map,`quota_${color}_used`));
+    const limit=limits[`${color}_limit`]??(isBW?2500:500);
+    const warn=limits[`${color}_warning`]??(isBW?2000:450);
+    const remaining=used===null?null:limit-used;
+    const pct=used===null?0:Math.max(0,Math.min(100,used/limit*100));
+    const state=used===null?'':used>=limit?'over':used>=warn?'warn':'';
+    const tip=used===null?'Chưa có số chốt hoặc chưa đọc được counter':
+      state==='over'?'Đã đạt hoặc vượt chỉ tiêu':state==='warn'?'Đã đến ngưỡng cảnh báo':'Đang trong chỉ tiêu';
+    return `<div class="quota-tile"><div class="quota-top"><span>${label}</span><span class="quota-badge ${state}">${state==='over'?'VƯỢT HẠN':state==='warn'?'CẢNH BÁO':'CHỈ TIÊU'}</span></div>
+      <div class="quota-val">${fnum(used)} <span style="font-size:12px;font-weight:600;color:var(--rc-sub)">/ ${fnum(limit)}</span></div>
+      <div class="quota-track"><div class="quota-bar ${state}" style="width:${pct}%"></div></div>
+      <div class="quota-caption">Báo tại ${fnum(warn)} • ${remaining===null?'—':remaining<0?'Vượt '+fnum(-remaining):'Còn '+fnum(remaining)} trang</div>
+      <div class="quota-note">${tip}</div></div>`;
+  }
+  _render(){
+    if(!this.shadowRoot)return;
+    const {map,host}=this._states();
+    const period=entity(map,'quota_period_date');
+    const baseline=period?.attributes?.baseline??null;
+    const limits=period?.attributes?.quota_limits??{bw_warning:2000,color_warning:450,bw_limit:2500,color_limit:500};
+    const history=period?.attributes?.history??[];
+    const currBW=numeric(entity(map,'summary_bw_total'));
+    const currColor=numeric(entity(map,'summary_color_total'));
+    const today=new Date();const localDate=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    if(!this._draft)this._draft={bw:baseline?.bw??'',color:baseline?.color??'',date:baseline?.date??localDate};
+    const draft=this._draft;
+    const info=baseline?`Đang tính từ ngày ${baseline.date} • Mốc B&W: ${fnum(baseline.bw)} • Mốc màu: ${fnum(baseline.color)}`:
+      'Chưa nhập số chốt kỳ trước. Hãy nhập hai số counter trên biên bản gần nhất.';
+    const historyRows=(Array.isArray(history)?history.slice(-6).reverse():[]).map(x=>`<tr><td>${safe(x.from)} → ${safe(x.to)}</td><td>${fnum(x.bw_used)}</td><td>${fnum(x.color_used)}</td></tr>`).join('');
+    const reset=period?.attributes?.counter_reset_detected;
+    this.shadowRoot.innerHTML=`<style>${CSS}${QUOTA_CSS}</style><ha-card class="theme-${safe(this._config.appearance||'auto')}"><div class="shell">
+      <div class="header"><div class="product"><div class="product-icon"><ha-icon icon="mdi:calendar-clock"></ha-icon></div><div><div class="brand-small">RICOH • MONTHLY QUOTA</div><div class="name">${safe(this._config.title||'Chỉ tiêu in theo kỳ')}</div><div class="subtext">${safe(host||'Chọn máy in trong cấu hình')}</div></div></div><div class="pill">Theo kỳ chốt</div></div>
+      <div class="rule"></div><p class="quota-intro">${safe(info)}. <b>Không tự chốt ngày 1 hàng tháng.</b></p>
+      ${reset?'<div class="quota-flash err">Counter thấp hơn mốc đã lưu. Kiểm tra máy đã reset counter hoặc nhập lại số chốt.</div>':''}
+      <div class="quota-tiles">${this._quotaTile(map,'bw',limits)}${this._quotaTile(map,'color',limits)}</div>
+      <div class="quota-form"><div class="quota-form-title"><ha-icon icon="mdi:clipboard-text-clock-outline"></ha-icon> NHẬP SỐ CHỐT KỲ TRƯỚC</div>
+        <p class="quota-help">Điền <strong>tổng counter tích lũy</strong> trên giấy chốt, không phải số trang in trong tháng. Số chốt mới xác lập điểm bắt đầu kỳ tính mới.</p>
+        <div class="quota-inputs"><div class="quota-field date-field"><label>Ngày chốt thực tế</label><input data-field="date" type="date" value="${safe(draft.date)}" required></div>
+        <div class="quota-field"><label>B&W Total • số chốt</label><input data-field="bw" type="number" min="0" step="1" placeholder="Ví dụ 174138" value="${safe(draft.bw)}" required></div>
+        <div class="quota-field"><label>Color Total • số chốt</label><input data-field="color" type="number" min="0" step="1" placeholder="Ví dụ 342041" value="${safe(draft.color)}" required></div></div>
+        <div class="quota-actions"><button type="button" class="quota-button" data-action="fill" ${currBW===null||currColor===null?'disabled':''}>Lấy counter hiện tại</button>${baseline?'<button type="button" class="quota-button" data-action="correct">Sửa mốc hiện tại</button><button type="button" class="quota-button primary" data-action="new">Chốt kỳ mới</button>':'<button type="button" class="quota-button primary" data-action="new">Lưu số chốt kỳ trước</button>'}</div>
+        ${this._flash?`<div class="quota-flash ${this._flashError?'err':''}" role="status">${safe(this._flash)}</div>`:''}
+      </div><div class="quota-note">Counter hiện tại từ máy: Đen trắng <b>${fnum(currBW)}</b> • Màu <b>${fnum(currColor)}</b>. Cảnh báo 2.000/450 trang; hạn mức 2.500/500 trang. Mỗi ngưỡng gửi một thông báo Home Assistant trong một kỳ.</div>
+      ${historyRows?`<details class="quota-history"><summary>Lịch sử đã chốt (${history.length} kỳ)</summary><table><thead><tr><td>Kỳ chốt</td><td>Đen trắng</td><td>Màu</td></tr></thead><tbody>${historyRows}</tbody></table></details>`:''}
+      <div class="footer"><span class="footer-left"><ha-icon icon="mdi:database-check-outline"></ha-icon>Lưu trên Home Assistant</span><span>RICOH MONITOR • v${VERSION}</span></div></div></ha-card>`;
+    for(const el of this.shadowRoot.querySelectorAll('[data-field]'))el.addEventListener('input',()=>{this._draft[el.dataset.field]=el.value;this._flash='';});
+    for(const el of this.shadowRoot.querySelectorAll('[data-action]'))el.addEventListener('click',()=>this._save(el.dataset.action,map));
+  }
+  async _save(action,map){
+    if(this._saving)return;
+    if(action==='fill'){
+      const curr=this._states().map;
+      const bwNow=numeric(entity(curr,'summary_bw_total'));
+      const colorNow=numeric(entity(curr,'summary_color_total'));
+      if(bwNow!==null&&colorNow!==null){this._draft={...this._draft,bw:bwNow,color:colorNow};this._flash='Đã điền counter hiện tại; kiểm tra ngày chốt trước khi lưu.';this._flashError=false;this._schedule();}
+      return;
+    }
+    const entry=Object.values(map).find(x=>x.attributes?.ricoh_entry_id)?.attributes?.ricoh_entry_id;
+    if(!entry){this._flash='Không tìm thấy mã thiết bị Ricoh. Hãy cập nhật integration v0.3.0.';this._flashError=true;this._schedule();return;}
+    const bw=Number(this._draft.bw),color=Number(this._draft.color);
+    if(this._draft.bw===''||this._draft.color===''||!Number.isSafeInteger(bw)||!Number.isSafeInteger(color)||bw<0||color<0||!/^\d{4}-\d{2}-\d{2}$/.test(this._draft.date)){
+      this._flash='Vui lòng nhập ngày và hai counter là số nguyên không âm.';this._flashError=true;this._schedule();return;
+    }
+    this._saving=true;this._flash='Đang lưu mốc chốt...';this._flashError=false;this._schedule();
+    try{
+      await this._hass.callService('ricoh_im4500','set_closing_counters',{
+        entry_id:entry,bw_counter:bw,color_counter:color,closing_date:this._draft.date,new_period:action==='new'
+      });
+      this._flash=action==='new'?'Đã chốt kỳ mới. Counter kỳ này được tính lại từ mốc đã lưu.':'Đã sửa mốc đang sử dụng.';
+      this._flashError=false;this._draft=null;
+    }catch(err){this._flash=err?.message||'Không lưu được mốc chốt. Xem Settings → System → Logs.';this._flashError=true;}
+    finally{this._saving=false;this._schedule();}
+  }
+}
+
 class RicohAlertsCard extends RicohCard {
   static getStubConfig() {return {...RicohCard.getStubConfig(),view:'alerts',title:'Cảnh báo máy in'};}
 }
@@ -181,7 +300,7 @@ class RicohCardEditor extends HTMLElement{
   _render(){if(!this.shadowRoot)return;const c=this._config;const hosts=this._hosts();this.shadowRoot.innerHTML=`<style>${EDITOR_CSS}</style><div class="panel">
     <div class="group"><label for="title">Tiêu đề thẻ</label><input id="title" data-key="title" type="text" value="${safe(c.title||'Ricoh IM C4500')}"></div>
     <div class="group"><label for="host">Máy in / IP</label><select id="host" data-key="host"><option value="">Tự phát hiện máy đầu tiên</option>${hosts.map(h=>`<option value="${safe(h)}" ${c.host===h?'selected':''}>${safe(h)}</option>`).join('')}${c.host&&!hosts.includes(c.host)?`<option value="${safe(c.host)}" selected>${safe(c.host)} (đã lưu)</option>`:''}</select></div>
-    <div class="group"><label for="view">Kiểu thẻ</label><select id="view" data-key="view">${[['all','Tổng quan: lỗi + 6 counter + mực'],['counters','Chỉ 6 bộ đếm'],['alerts','Chỉ lỗi/cảnh báo'],['toner','Chỉ mực CMYK']].map(([value,label])=>`<option value="${value}" ${c.view===value?'selected':''}>${label}</option>`).join('')}</select></div>
+    <div class="group"><label for="view">Kiểu thẻ</label><select id="view" data-key="view">${[['all','Tổng quan: lỗi + 6 counter + mực'],['counters','Chỉ 6 bộ đếm'],['quota','Hạn mức kỳ chốt thủ công'],['alerts','Chỉ lỗi/cảnh báo'],['toner','Chỉ mực CMYK']].map(([value,label])=>`<option value="${value}" ${c.view===value?'selected':''}>${label}</option>`).join('')}</select></div>
     <div class="group"><label for="appearance">Giao diện</label><select id="appearance" data-key="appearance">${[['auto','Theo theme Home Assistant'],['light','Sáng tối giản'],['dark','Tối sang trọng']].map(([v,label])=>`<option value="${v}" ${c.appearance===v?'selected':''}>${label}</option>`).join('')}</select></div>
     ${[['show_faults','Hiện phần lỗi (thẻ tổng quan)'],['show_counter','Hiện bộ đếm (thẻ tổng quan)'],['show_toner','Hiện mức mực (thẻ tổng quan)'],['show_footer','Hiện footer thông tin'],['compact','Giao diện gọn']].map(([key,label])=>`<label class="check"><input type="checkbox" data-key="${key}" ${(c[key]??(key==='compact'?false:true))?'checked':''}>${label}</label>`).join('')}
     <p class="note">Thẻ tự tìm sensor theo mã Ricoh, không cần chọn 307 entity riêng lẻ. Trạng thái không xác định sẽ không hiển thị thành bình thường.</p>
@@ -195,11 +314,13 @@ if(!customElements.get('ricoh-im-c4500-editor'))customElements.define('ricoh-im-
 if(!customElements.get(ID))customElements.define(ID,RicohCard);
 if(!customElements.get('ricoh-im-c4500-alerts'))customElements.define('ricoh-im-c4500-alerts',RicohAlertsCard);
 if(!customElements.get('ricoh-im-c4500-counters'))customElements.define('ricoh-im-c4500-counters',RicohCountersCard);
+if(!customElements.get('ricoh-im-c4500-quota'))customElements.define('ricoh-im-c4500-quota',RicohQuotaCard);
 window.customCards=window.customCards||[];
 for(const [type,name,description] of [
  [ID,'Ricoh IM C4500 • Tổng quan','Counter • Mực CMYK • Lỗi trực tiếp'],
  ['ricoh-im-c4500-alerts','Ricoh IM C4500 • Cảnh báo','Tình trạng lỗi, mã lỗi và nguyên nhân'],
- ['ricoh-im-c4500-counters','Ricoh IM C4500 • 6 Counter','Copy / Printer, màu / đen trắng']
+ ['ricoh-im-c4500-counters','Ricoh IM C4500 • 6 Counter','Copy / Printer, màu / đen trắng'],
+ ['ricoh-im-c4500-quota','Ricoh IM C4500 • Chốt số & Hạn mức','Nhập số chốt, theo dõi sản lượng, cảnh báo kỳ linh hoạt']
 ]) {
  if(!window.customCards.some(x=>x.type===type))window.customCards.push({type,name,description,preview:true,
    getEntitySuggestion:(hass,id)=>hass.states[id]?.attributes?.ricoh_metric_key?{config:{type:'custom:'+type,host:hass.states[id].attributes.ricoh_host}}:null

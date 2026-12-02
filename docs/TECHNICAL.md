@@ -1,8 +1,8 @@
 # Ricoh IM C4500 Full Monitoring – Home Assistant
 
-Custom integration for Ricoh IM C4500 / IM 4500. **v0.2.0**, based on the verified working v0.1.7 SNMP parser. Bundles a responsive Lovelace dashboard card, a separate alerts card, and a six-counter card; no additional card store install needed.
+Custom integration for Ricoh IM C4500 / IM 4500. **v0.3.0**, based on the verified working v0.1.7 SNMP parser. Bundles a responsive Lovelace dashboard card, a separate alerts card, and a six-counter card, plus manual quota card; no additional card store install needed.
 
-> Community project, not an official Ricoh or Home Assistant product. Compatibility confirmed by parsing real user-supplied SNMP data; **live installation of v0.2.0 has not yet been tested on the printer or latest HA runtime**.
+> Community project, not an official Ricoh or Home Assistant product. Compatibility confirmed by parsing real user-supplied SNMP data; **live installation of v0.3.0 has not yet been tested on the printer or latest HA runtime**.
 
 ## Functions
 
@@ -36,7 +36,7 @@ Custom integration for Ricoh IM C4500 / IM 4500. **v0.2.0**, based on the verifi
 
 1. Back up `/config/custom_components/ricoh_im4500/` and the Home Assistant configuration.
 2. From this ZIP, copy **only** the entire `custom_components/ricoh_im4500/` folder into `/config/custom_components/ricoh_im4500/` (overwrite all files). Do not remove your existing configuration entry.
-3. Fully restart Home Assistant; verify `manifest.json` reports version `0.2.0`.
+3. Fully restart Home Assistant; verify `manifest.json` reports version `0.3.0`.
 4. Go to **Settings → Devices & services → Ricoh IM C4500 Full Monitoring**. Your existing v0.1.7 device should remain, with additional `summary_*` sensors. If not configured, add via the UI, enter IP, SNMP version, community or v3 credentials.
 5. Go to a Dashboard → **Edit dashboard → Add card** → search **Ricoh IM C4500**. Pick **Overview**, **Alerts**, or **Counters**. The card editor lets you select host/IP, display mode, color theme, title and section visibility.
 6. Hard refresh the browser (Ctrl+Shift+R) after installing/updating the card.
