@@ -5,7 +5,7 @@
 
   **Counter · CMYK toner · Paper · Printer alerts · Premium Lovelace cards · Chốt kỳ thủ công**
 
-  [![Version](https://img.shields.io/badge/version-0.3.0-245cc5?style=flat-square)](https://github.com/khaisilk1910/ricoh_im_c4500_full_monitoring/releases)
+  [![Version](https://img.shields.io/badge/version-0.3.1-245cc5?style=flat-square)](https://github.com/khaisilk1910/ricoh_im_c4500_full_monitoring/releases)
   [![HACS / Marketplace](https://img.shields.io/badge/Marketplace-HACS-1d9ba8?style=flat-square)](https://github.com/khaisilk1910/ricoh_im_c4500_full_monitoring)
   [![License: MIT](https://img.shields.io/badge/license-MIT-566078?style=flat-square)](LICENSE)
 
@@ -23,7 +23,26 @@
 > [!IMPORTANT]
 > Nút **Marketplace/HACS** mở trang repository trên Home Assistant của bạn để **cài đặt mã**; nút **Add Integration** mở biểu mẫu cấu hình **sau khi đã cài** và khởi động lại Home Assistant. Các nút không tự cài đặt mà không có xác nhận. Nếu repository chưa được xuất bản vào catalog, chọn **Add from link / Custom repositories** theo hướng dẫn bên dưới.
 
-## MỚI v0.3.0 — Chốt chỉ tiêu linh hoạt, không cố định ngày
+## FIX v0.3.1 - Correct color accounting from Ricoh Counter report
+
+The prior 0.3.0 implementation wrongly used `Copy:Full Color + Print:Full Color` for `Color Total`, excluding single/two-color pages. **This could reject a legitimate closing reading as "larger than current".** Version 0.3.1 matches the printer's printed report:
+
+| HA metric key | Real Ricoh SNMP source | Original type |
+|---|---|---|
+| `summary_color_total` | `...19.5.1.9.21`, `Total Prints: Color` | `608` |
+| `summary_bw_total` | `...19.5.1.9.22`, `Total Prints: Black & White` | `609` |
+| `summary_copy_color` | `Counter:Copy:Total - Counter:Copy:Black & White` | `200 - 201` |
+| `summary_print_color` | `Counter:Print:Total - Counter:Print:Black & White` | `400 - 401` |
+| `summary_copy_bw` | `Counter:Copy:Black & White` | `201` |
+| `summary_print_bw` | `Counter:Print:Black & White` | `401` |
+
+The two report totals are read **directly**, never reconstructed from Full Color-only rows. These OID row numbers are verified on the user's IM C4500 capture; the implementation resolves counter rows by original label plus type, not hardcoded row position. A `counter_report_consistency` diagnostic compares Color + B&W to machine total and logs mismatches on change. Existing sensor entity IDs and saved closing dates are preserved.
+
+**Verified in the user's SNMP sample:** Color 342352 + B&W 175660 = Machine Total 518012. Therefore the 2026-11-17 closing values Color 342041 / B&W 174138 are valid for that sample. These are historical sample values, not live readings.
+
+**Upgrade:** overwrite `custom_components/ricoh_im4500`, fully restart HA and hard-refresh the dashboard. Check the new `summary_color_total` and `summary_bw_total` state attributes for the direct SNMP `oid` and confirm `counter_report_consistency` is OK before entering the Nov 17 closing numbers. Do not delete the integration; a baseline already saved in an earlier version should be reviewed with the corrected totals.
+
+## Chốt chỉ tiêu thủ công (từ v0.3.0) — Chốt chỉ tiêu linh hoạt, không cố định ngày
 
 **Nhập trực tiếp ngày và số chốt kỳ trước trên thẻ**, Home Assistant sẽ lưu mốc vào sensor và tự tính sản lượng kỳ này bằng công thức `counter hiện tại − số chốt đã lưu`. Không tự reset ngày 1. Có nút **Sửa mốc** hoặc **Chốt kỳ mới** bất kỳ ngày nào, cùng lịch sử chốt bền vững.
 
@@ -96,7 +115,7 @@ appearance: auto
 1. **Sao lưu** thư mục `custom_components/ricoh_im4500` hiện tại.
 2. Chép toàn bộ thư mục `custom_components/ricoh_im4500` trong repo này vào thư mục `/config/custom_components/ricoh_im4500/` của Home Assistant.
 3. Khởi động lại Home Assistant. **Không cần xóa thiết bị Ricoh đã cấu hình**; thiết bị sẽ giữ domain `ricoh_im4500`.
-4. Kiểm tra thẻ trên Dashboard. Nếu resource chưa được tự đăng ký, thêm `/ricoh-im-c4500/ricoh-im-c4500-card.js?v=0.3.0` dạng **JavaScript module** trong **Settings → Dashboards → Resources** (Storage mode). Dashboard YAML mode cần khai báo resource theo tài liệu kỹ thuật.
+4. Kiểm tra thẻ trên Dashboard. Nếu resource chưa được tự đăng ký, thêm `/ricoh-im-c4500/ricoh-im-c4500-card.js?v=0.3.1` dạng **JavaScript module** trong **Settings → Dashboards → Resources** (Storage mode). Dashboard YAML mode cần khai báo resource theo tài liệu kỹ thuật.
 
 ## Ví dụ thẻ Lovelace
 
@@ -133,7 +152,7 @@ host: 192.168.202.15
 appearance: auto
 ```
 
-Thẻ sẽ xuất hiện trong Lovelace Card Picker sau khi resource v0.3.0 được nạp. Xem [hướng dẫn chi tiết](docs/MANUAL_QUOTA.md).
+Thẻ sẽ xuất hiện trong Lovelace Card Picker sau khi resource v0.3.1 được nạp. Xem [hướng dẫn chi tiết](docs/MANUAL_QUOTA.md).
 
 Thay IP ví dụ bằng IP của máy in; cũng có thể chọn máy trong **visual card editor**. Muốn **chỉ hiện thẻ khi có lỗi**, xem [`examples/only_when_error.yaml`](examples/only_when_error.yaml).
 
@@ -154,8 +173,8 @@ node tests/test_card.cjs
 ```
 
 - CI gồm **unit tests**, **HACS/Marketplace validation** và **hassfest**; trạng thái cuối cùng xem ở tab [Actions](https://github.com/khaisilk1910/ricoh_im_c4500_full_monitoring/actions).
-- Khi phát hành, tạo GitHub Release tag **`v0.3.0`** tương ứng `manifest.json` version `0.3.0`. Repository **public**, bật Issues, thêm description và topics (`home-assistant`, `ricoh`, `snmp`, `printer`, `lovelace`, `hacs`).
+- Khi phát hành, tạo GitHub Release tag **`v0.3.1`** tương ứng `manifest.json` version `0.3.1`. Repository **public**, bật Issues, thêm description và topics (`home-assistant`, `ricoh`, `snmp`, `printer`, `lovelace`, `hacs`).
 - Để có mặt trong **catalog công khai** phải gửi đề nghị và qua kiểm duyệt; custom repository có thể dùng trước. Nút Add nhanh chỉ hoạt động sau khi các file đã có trên GitHub.
 - Mã nguồn và UI: [docs/TECHNICAL.md](docs/TECHNICAL.md) · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [PUBLISHING.md](PUBLISHING.md).
 
-**Miễn trừ:** Dự án cộng đồng không liên kết chính thức với Ricoh hoặc Home Assistant. Icon đồ họa là tác phẩm độc lập, không phải nhãn hiệu/logo Ricoh chính thức. Bản v0.3.0 được kiểm thử ở mức mã nguồn, mô phỏng và giao diện trình duyệt; chưa được xác nhận hoạt động trực tiếp trên Home Assistant của bạn.
+**Miễn trừ:** Dự án cộng đồng không liên kết chính thức với Ricoh hoặc Home Assistant. Icon đồ họa là tác phẩm độc lập, không phải nhãn hiệu/logo Ricoh chính thức. Bản v0.3.1 được kiểm thử ở mức mã nguồn, mô phỏng và giao diện trình duyệt; chưa được xác nhận hoạt động trực tiếp trên Home Assistant của bạn.

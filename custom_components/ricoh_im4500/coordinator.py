@@ -36,6 +36,18 @@ class RicohCoordinator(DataUpdateCoordinator[Snapshot]):
             _LOGGER.warning("Ricoh SNMP poll failed entry=%s type=%s details=%s",
                             self._entry_id, type(exc).__name__, exc)
             raise UpdateFailed(f"Ricoh SNMP poll failed ({type(exc).__name__}): {exc}") from exc
+        report_check = result.metrics.get("counter_report_consistency")
+        if report_check and report_check.value != "Kh\u1edbp":
+            old_check = self.data.metrics.get("counter_report_consistency") if self.data else None
+            old_diff = old_check.attributes.get("difference") if old_check else None
+            diff = report_check.attributes.get("difference")
+            if diff != old_diff:
+                _LOGGER.warning("Ricoh report counters do not match machine total "
+                                "entry=%s difference=%s report_color=%s report_bw=%s machine=%s",
+                                self._entry_id, diff,
+                                report_check.attributes.get("color_total"),
+                                report_check.attributes.get("bw_total"),
+                                report_check.attributes.get("machine_total"))
         if hasattr(self, "quota"):
             await self.quota.async_check(result.metrics)
         elapsed = monotonic() - start

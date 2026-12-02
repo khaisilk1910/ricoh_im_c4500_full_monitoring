@@ -26,7 +26,7 @@ from .snmp_client import RicohSnmpClient
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 _CARD_URL = "/ricoh-im-c4500/ricoh-im-c4500-card.js"
-_CARD_RESOURCE = f"{_CARD_URL}?v=0.3.0"
+_CARD_RESOURCE = f"{_CARD_URL}?v=0.3.1"
 
 
 async def _async_register_card_resource(hass: HomeAssistant) -> None:

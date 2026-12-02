@@ -1,8 +1,8 @@
-/* Ricoh IM C4500 Full Monitoring – Lovelace custom card v0.3.0
+/* Ricoh IM C4500 Full Monitoring – Lovelace custom card v0.3.1
  * Vanilla Web Component: no dependencies, no timers, no SNMP or network calls.
  * Uses real Home Assistant entities and never invents unavailable readings.
  */
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const ID = 'ricoh-im-c4500-card';
 const hostLabel = (h) => (h || '').trim();
 const safe = (v) => String(v ?? '').replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -16,9 +16,9 @@ const entity = (states, key) => states?.[key] ?? null;
 const known = (s) => s && s.state !== 'unknown' && s.state !== 'unavailable';
 const on = (s) => known(s) && s.state === 'on';
 const counters = [
-  {key: 'summary_copy_color', fallback:'ricoh_counter_5', title:'Copy màu', tone:'color'},
+  {key: 'summary_copy_color', fallback:null, title:'Copy màu', tone:'color'},
   {key: 'summary_copy_bw', fallback:'ricoh_counter_3', title:'Copy đen trắng', tone:'mono'},
-  {key: 'summary_print_color', fallback:'ricoh_counter_11', title:'Printer màu', tone:'color'},
+  {key: 'summary_print_color', fallback:null, title:'Printer màu', tone:'color'},
   {key: 'summary_print_bw', fallback:'ricoh_counter_9', title:'Printer đen trắng', tone:'mono'}
 ];
 const toners = [
@@ -92,18 +92,14 @@ class RicohCard extends HTMLElement {
   _section(label, icon, side) {return `<div class="section-title"><div class="left"><ha-icon icon="${icon}"></ha-icon>${safe(label)}</div><span class="aside">${safe(side||'')}</span></div>`;}
   _counterHTML(map) {
     const four=counters.map(({key,fallback,title,tone})=>{
-      const state=entity(map,key)||entity(map,fallback); const num=numeric(state);
+      const state=entity(map,key)||(fallback?entity(map,fallback):null); const num=numeric(state);
       return `<button class="counter-item" ${state?`data-entity="${safe(state.entity_id)}"`: 'disabled'} title="${safe(title)}"><div class="counter-top"><span class="counter-label">${safe(title)}</span><span class="counter-icon"><ha-icon icon="mdi:${tone==='color'?'palette':'invert-colors-off'}"></ha-icon></span></div><div class="counter-num">${fnum(num)}</div><div class="${tone==='color'?'color-chip':'bw-chip'}"></div></button>`;
     }).join('');
-    const cc=numeric(entity(map,'summary_copy_color')||entity(map,'ricoh_counter_5'));
-    const pc=numeric(entity(map,'summary_print_color')||entity(map,'ricoh_counter_11'));
-    const cb=numeric(entity(map,'summary_copy_bw')||entity(map,'ricoh_counter_3'));
-    const pb=numeric(entity(map,'summary_print_bw')||entity(map,'ricoh_counter_9'));
-    const color=numeric(entity(map,'summary_color_total')) ?? (cc!==null&&pc!==null?cc+pc:null);
-    const bw=numeric(entity(map,'summary_bw_total')) ?? (cb!==null&&pb!==null?cb+pb:null);
+    const color=numeric(entity(map,'summary_color_total')); 
+    const bw=numeric(entity(map,'summary_bw_total')); 
     return `${this._section('BỘ ĐẾM BẢN IN','mdi:counter','Counter • Bản in')}
       <div class="counter-grid">${four}</div>
-      <div class="total-strip"><div class="total-box"><div class="total-label">TỔNG MÀU</div><div class="total-val">${fnum(color)}</div><div class="total-note">Copy + Printer</div></div><div class="total-box"><div class="total-label">TỔNG ĐEN TRẮNG</div><div class="total-val">${fnum(bw)}</div><div class="total-note">Copy + Printer</div></div></div>`;
+      <div class="total-strip"><div class="total-box"><div class="total-label">TỔNG MÀU</div><div class="total-val">${fnum(color)}</div><div class="total-note">Ricoh: Total Prints Color</div></div><div class="total-box"><div class="total-label">TỔNG ĐEN TRẮNG</div><div class="total-val">${fnum(bw)}</div><div class="total-note">Ricoh: Total Prints B&amp;W</div></div></div>`;
   }
   _faultHTML(map, only) {
     const problem=entity(map,'printer_problem');
@@ -247,7 +243,7 @@ class RicohQuotaCard extends RicohCard {
         <div class="quota-field"><label>Color Total • số chốt</label><input data-field="color" type="number" min="0" step="1" placeholder="Ví dụ 342041" value="${safe(draft.color)}" required></div></div>
         <div class="quota-actions"><button type="button" class="quota-button" data-action="fill" ${currBW===null||currColor===null?'disabled':''}>Lấy counter hiện tại</button>${baseline?'<button type="button" class="quota-button" data-action="correct">Sửa mốc hiện tại</button><button type="button" class="quota-button primary" data-action="new">Chốt kỳ mới</button>':'<button type="button" class="quota-button primary" data-action="new">Lưu số chốt kỳ trước</button>'}</div>
         ${this._flash?`<div class="quota-flash ${this._flashError?'err':''}" role="status">${safe(this._flash)}</div>`:''}
-      </div><div class="quota-note">Counter hiện tại từ máy: Đen trắng <b>${fnum(currBW)}</b> • Màu <b>${fnum(currColor)}</b>. Cảnh báo 2.000/450 trang; hạn mức 2.500/500 trang. Mỗi ngưỡng gửi một thông báo Home Assistant trong một kỳ.</div>
+      </div><div class="quota-note">Counter báo cáo Ricoh (Total Prints): Đen trắng <b>${fnum(currBW)}</b> • Màu <b>${fnum(currColor)}</b>. Cảnh báo 2.000/450 trang; hạn mức 2.500/500 trang. Mỗi ngưỡng gửi một thông báo Home Assistant trong một kỳ.</div>
       ${historyRows?`<details class="quota-history"><summary>Lịch sử đã chốt (${history.length} kỳ)</summary><table><thead><tr><td>Kỳ chốt</td><td>Đen trắng</td><td>Màu</td></tr></thead><tbody>${historyRows}</tbody></table></details>`:''}
       <div class="footer"><span class="footer-left"><ha-icon icon="mdi:database-check-outline"></ha-icon>Lưu trên Home Assistant</span><span>RICOH MONITOR • v${VERSION}</span></div></div></ha-card>`;
     for(const el of this.shadowRoot.querySelectorAll('[data-field]'))el.addEventListener('input',()=>{this._draft[el.dataset.field]=el.value;this._flash='';});
@@ -263,7 +259,7 @@ class RicohQuotaCard extends RicohCard {
       return;
     }
     const entry=Object.values(map).find(x=>x.attributes?.ricoh_entry_id)?.attributes?.ricoh_entry_id;
-    if(!entry){this._flash='Không tìm thấy mã thiết bị Ricoh. Hãy cập nhật integration v0.3.0.';this._flashError=true;this._schedule();return;}
+    if(!entry){this._flash='Không tìm thấy mã thiết bị Ricoh. Hãy cập nhật integration v0.3.1.';this._flashError=true;this._schedule();return;}
     const bw=Number(this._draft.bw),color=Number(this._draft.color);
     if(this._draft.bw===''||this._draft.color===''||!Number.isSafeInteger(bw)||!Number.isSafeInteger(color)||bw<0||color<0||!/^\d{4}-\d{2}-\d{2}$/.test(this._draft.date)){
       this._flash='Vui lòng nhập ngày và hai counter là số nguyên không âm.';this._flashError=true;this._schedule();return;

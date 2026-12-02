@@ -13,7 +13,7 @@ Hai loại counter **Color Total** và **B&W Total** của Ricoh được tích 
 
 ## Cách thêm thẻ
 
-Sau khi đã cài/restart integration v0.3.0, vào **Dashboard → Edit → Add Card** tìm **Ricoh IM C4500 • Chốt số & Hạn mức**. Hoặc dán:
+Sau khi đã cài/restart integration v0.3.1, vào **Dashboard → Edit → Add Card** tìm **Ricoh IM C4500 • Chốt số & Hạn mức**. Hoặc dán:
 
 ```yaml
 type: custom:ricoh-im-c4500-quota
@@ -82,3 +82,8 @@ data:
 ## Nếu cần chốt một phần sản lượng trong tháng đầu tiên
 
 Chỉ có thể tính chính xác số trang sau khi nhập **đúng counter tích lũy tại ngày chốt**. Không thể suy ngược sản lượng ngày trước khi nhập từ tổng máy hiện tại nếu không có biên bản/ảnh hoặc log chốt. Không giả lập dữ liệu lịch sử thiếu.
+
+
+## Fix v0.3.1 - Closing numbers larger than the current color counter
+
+Update to v0.3.1 before saving the 17 Nov 2026 closing: B&W `174138`, Color `342041`. The correct `Color Total` is the Ricoh-reported `Total Prints: Color` (type 608), not only `Full Color` pages. Verify the sensor `summary_color_total` points to the real printer OID shown in its attributes, and that `counter_report_consistency` indicates that color + B&W matches Machine Total. The integration does not silently accept an impossible negative consumption.

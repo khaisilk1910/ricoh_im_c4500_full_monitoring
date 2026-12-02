@@ -12,7 +12,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
     coord = hass.data[DOMAIN].get(entry.entry_id)
     snapshot = coord.data if coord is not None else None
     result = {
-        "version": "0.3.0",
+        "version": "0.3.1",
         "config": async_redact_data(dict(entry.data), _SECRET_KEYS),
         "options": dict(entry.options),
         "manual_quota": {"configured": bool(coord.quota.baseline) if coord else False,

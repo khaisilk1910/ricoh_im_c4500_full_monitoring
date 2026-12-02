@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 - 2026-12-02
+
+- FIX `summary_color_total`: read `Total Prints: Color` (type 608) directly, not `Full Color` sums that omit single/two-color prints.
+- FIX `summary_bw_total`: read `Total Prints: Black & White` (type 609) directly.
+- FIX Printer/Copy color totals: function total minus B&W, matching the six fields on Ricoh's printed Counter report.
+- Add `counter_report_consistency` diagnostics with Machine Total comparison and transition-only warning logging.
+- The manual closing quota now uses these corrected summary sensor values; same stable HA entity IDs and persisted closing history.
+- Update Lovelace cache version to 0.3.1 and remove incorrect Full Color fallbacks.
+
 ## 0.3.0 — 2026-12-02
 
 - Thẻ Lovelace thứ tư: nhập ngày chốt và tổng counter tích lũy đen trắng/màu ngay trên Dashboard.
