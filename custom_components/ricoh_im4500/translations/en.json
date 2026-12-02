@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Ricoh IM 4500",
+        "description": "Enable SNMP on the printer first. SNMPv3 is recommended.",
+        "data": {
+          "host": "Printer IP or hostname",
+          "port": "SNMP UDP port",
+          "snmp_version": "SNMP version",
+          "poll_interval": "Polling interval (seconds)"
+        }
+      },
+      "v2c": {
+        "title": "SNMP v2c",
+        "description": "Enter the printer's read-only SNMP community.",
+        "data": {
+          "community": "Read-only community"
+        }
+      },
+      "v3": {
+        "title": "SNMP v3 AuthPriv",
+        "description": "SNMPv3 AuthPriv: the Ricoh IM C4500 uses SHA1, AES128 and Context GWNCS. Enter both SNMPv3 passwords configured on the printer, not necessarily the Web Image Monitor password.",
+        "data": {
+          "username": "Username",
+          "auth_protocol": "Authentication algorithm",
+          "auth_key": "Authentication password",
+          "priv_key": "AES privacy password",
+          "context_name": "SNMPv3 Context Name (Ricoh: GWNCS)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect over SNMP. Check the host, UDP 161 and credentials.",
+      "timeout": "SNMP timed out. Check printer IP, UDP 161 and firewall/VLAN; some devices silently drop incorrect SNMPv3 credentials.",
+      "auth_failed": "SNMPv3 authentication/security error. Check username, SHA1, both SNMPv3 passwords and AES128.",
+      "invalid_context": "SNMPv3 context was rejected. Check the printer Context Name (usually GWNCS).",
+      "no_access": "SNMP explicitly refused access to an OID. Check the SNMPv3 read-only MIB view and context.",
+      "snmp_error": "The SNMP query failed. Check Settings → System → Logs, search for ricoh_im4500.",
+      "no_readable_oids": "The SNMP agent replied, but none of the tested system, Ricoh counter, or Printer-MIB OIDs were readable. Check SNMPv3 Context/MIB-view permissions; see Settings > System > Logs for per-OID details."
+    },
+    "abort": {
+      "already_configured": "This printer is already configured.",
+      "invalid_host": "Invalid address."
+    }
+  }
+}

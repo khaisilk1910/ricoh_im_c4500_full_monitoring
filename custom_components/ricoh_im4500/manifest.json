@@ -1,0 +1,13 @@
+{
+  "domain": "ricoh_im4500",
+  "name": "Ricoh IM 4500 / IM C4500 Full Counters",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://www.home-assistant.io/integrations/snmp/",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "requirements": [
+    "pysnmp==7.1.30"
+  ],
+  "version": "0.1.7"
+}

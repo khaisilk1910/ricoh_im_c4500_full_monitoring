@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kết nối Ricoh IM 4500",
+        "description": "Bật SNMP trên máy in trước khi tiếp tục. Chọn SNMPv3 để bảo mật tốt hơn.",
+        "data": {
+          "host": "IP hoặc hostname máy in",
+          "port": "Cổng SNMP UDP",
+          "snmp_version": "Phiên bản SNMP",
+          "poll_interval": "Chu kỳ đọc (giây)"
+        }
+      },
+      "v2c": {
+        "title": "SNMP v2c",
+        "description": "Nhập read-only community đã cấu hình trên máy in.",
+        "data": {
+          "community": "SNMP community (chỉ đọc)"
+        }
+      },
+      "v3": {
+        "title": "SNMP v3 AuthPriv",
+        "description": "SNMPv3 AuthPriv: Ricoh IM C4500 dùng SHA1, AES128 và Context GWNCS. Dùng đúng hai mật khẩu SNMPv3 đã lưu trên máy, không nhất thiết là mật khẩu đăng nhập Web Image Monitor.",
+        "data": {
+          "username": "SNMPv3 username",
+          "auth_protocol": "Giao thức xác thực",
+          "auth_key": "Mật khẩu xác thực",
+          "priv_key": "Mật khẩu mã hóa AES",
+          "context_name": "SNMPv3 Context Name (Ricoh: GWNCS)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Không thể đọc SNMP. Kiểm tra IP, UDP 161 và thông tin đăng nhập.",
+      "timeout": "SNMP không phản hồi (timeout). Kiểm tra IP máy in, UDP 161, firewall/VLAN; cũng có thể sai user/password SNMPv3 khiến máy im lặng.",
+      "auth_failed": "Máy báo lỗi xác thực SNMPv3. Kiểm tra username, SHA1, hai mật khẩu SNMPv3 và AES128.",
+      "invalid_context": "Sai hoặc không có SNMPv3 Context. Kiểm tra Context Name GWNCS trên máy in.",
+      "no_access": "Máy từ chối truy cập một OID qua SNMP. Kiểm tra quyền đọc MIB và Context của SNMPv3.",
+      "snmp_error": "Không hoàn thành truy vấn SNMP. Xem Settings → System → Logs, tìm ricoh_im4500 để biết lỗi chi tiết.",
+      "no_readable_oids": "Máy phản hồi SNMP nhưng không đọc được OID hệ thống, Ricoh counter hoặc Printer-MIB. Kiểm tra quyền MIB và Context SNMPv3; xem Settings > System > Logs để biết OID nào lỗi."
+    },
+    "abort": {
+      "already_configured": "Máy in đã được thêm.",
+      "invalid_host": "Địa chỉ không hợp lệ."
+    }
+  }
+}
