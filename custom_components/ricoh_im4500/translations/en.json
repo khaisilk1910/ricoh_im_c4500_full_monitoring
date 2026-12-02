@@ -43,5 +43,16 @@
       "already_configured": "This printer is already configured.",
       "invalid_host": "Invalid address."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling options",
+        "description": "Set the SNMP poll interval (seconds).",
+        "data": {
+          "poll_interval": "Poll interval (seconds)"
+        }
+      }
+    }
   }
 }

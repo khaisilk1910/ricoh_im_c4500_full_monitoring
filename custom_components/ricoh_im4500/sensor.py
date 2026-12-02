@@ -25,7 +25,7 @@ async def async_setup_entry(
 
     @callback
     def add_new_sensors() -> None:
-        new = [key for key, metric in coordinator.data.metrics.items() if key not in added and metric.kind != "binary"]
+        new = [key for key, metric in (coordinator.data.metrics.items() if coordinator.data else []) if key not in added and metric.kind != "binary"]
         if not new:
             return
         added.update(new)
@@ -50,12 +50,24 @@ class RicohSensor(CoordinatorEntity[RicohCoordinator], SensorEntity):
             manufacturer="Ricoh",
             model=coordinator.data.model[:120] or "Ricoh MFP",
         )
+        self._attr_icon = self._icon_for_key(key)
         if initial.kind == "diagnostic":
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
         elif initial.kind == "counter":
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         elif initial.kind in ("measurement", "percent"):
             self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @staticmethod
+    def _icon_for_key(key: str) -> str:
+        if key.startswith("summary_"): return "mdi:chart-bar"
+        if key.startswith("toner_"): return "mdi:water-percent"
+        if key == "waste_toner_free": return "mdi:delete-empty"
+        if key in ("current_error_message", "critical_alerts", "active_alerts", "warning_alerts"): return "mdi:alert-circle-outline"
+        if key.startswith("paper_"): return "mdi:tray-full"
+        if key.startswith("ricoh_counter_"): return "mdi:counter"
+        if key in ("printer_status", "console_message"): return "mdi:printer-check"
+        return "mdi:printer"
 
     @property
     def available(self) -> bool:
@@ -78,4 +90,5 @@ class RicohSensor(CoordinatorEntity[RicohCoordinator], SensorEntity):
     @property
     def extra_state_attributes(self):
         metric = self._metric
-        return metric.attributes if metric else {}
+        return {**metric.attributes, "ricoh_metric_key": self.key,
+                "ricoh_host": self.coordinator.config_entry.data[CONF_HOST]} if metric else {}

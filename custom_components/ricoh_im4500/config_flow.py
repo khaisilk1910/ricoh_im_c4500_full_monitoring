@@ -22,6 +22,10 @@ _LOGGER = logging.getLogger(__name__)
 class RicohConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
+    @staticmethod
+    def async_get_options_flow(config_entry: config_entries.ConfigEntry):
+        return RicohOptionsFlow()
+
     def __init__(self) -> None:
         self._input: dict = {}
 
@@ -93,3 +97,19 @@ class RicohConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return vol.Schema({
             vol.Required(CONF_COMMUNITY, default=data.get(CONF_COMMUNITY, "public")): str,
         })
+
+
+class RicohOptionsFlow(config_entries.OptionsFlow):
+    """Poll interval from the standard integration options dialog."""
+
+    async def async_step_init(self, user_input: dict | None = None):
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+        current = self.config_entry.options.get(
+            CONF_POLL_INTERVAL, self.config_entry.data.get(CONF_POLL_INTERVAL, DEFAULT_INTERVAL)
+        )
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Required(CONF_POLL_INTERVAL, default=current): vol.All(
+                vol.Coerce(int), vol.Range(min=60, max=86400)
+            ),
+        }))

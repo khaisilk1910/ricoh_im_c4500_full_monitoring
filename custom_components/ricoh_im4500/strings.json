@@ -43,5 +43,16 @@
       "already_configured": "Máy in đã được thêm.",
       "invalid_host": "Địa chỉ không hợp lệ."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tùy chọn lấy dữ liệu SNMP",
+        "description": "Đổi chu kỳ thăm dò SNMP (giây). Thẻ Lovelace cập nhật theo sensor, không thăm dò riêng.",
+        "data": {
+          "poll_interval": "Chu kỳ đọc (giây)"
+        }
+      }
+    }
   }
 }

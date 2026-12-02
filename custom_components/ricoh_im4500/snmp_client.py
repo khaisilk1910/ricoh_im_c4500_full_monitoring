@@ -34,6 +34,7 @@ from .const import (
     SYS_DESCR, SYS_NAME, SYS_UPTIME, DEFAULT_CONTEXT_NAME,
 )
 from .model import Metric, Snapshot, parse_counters, parse_table_rows, parse_toner_supplies, parse_printer_faults, safe_int
+from .dashboard import make_dashboard_metrics
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -295,6 +296,7 @@ class RicohSnmpClient:
         # counter types, rather than hardcode counter indices for one model.
         counter_rows = await self.async_walk(COUNTER_TABLE)
         metrics.update(parse_counters(counter_rows))
+        metrics.update(make_dashboard_metrics(metrics))
         metrics["counters_discovered"] = Metric(
             "Số counter Ricoh phát hiện", sum(k.startswith("ricoh_counter_") for k in metrics),
             "counter", "diagnostic", {"table_root": COUNTER_TABLE},

@@ -1,0 +1,5 @@
+# Thẻ lỗi riêng, trạng thái bình thường vẫn hiện thông báo xanh.
+type: custom:ricoh-im-c4500-alerts
+title: Tình trạng Ricoh IM C4500
+host: 192.168.1.50
+appearance: auto

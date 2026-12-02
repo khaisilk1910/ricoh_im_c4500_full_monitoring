@@ -1,0 +1,11 @@
+# Tuỳ chọn: thẻ chỉ xuất hiện KHI binary_sensor thực sự báo lỗi.
+# THAY entity bằng entity_id 'Máy in đang lỗi' của bạn.
+type: conditional
+conditions:
+  - condition: state
+    entity: binary_sensor.REPLACE_WITH_RICOH_PRINTER_PROBLEM
+    state: 'on'
+card:
+  type: custom:ricoh-im-c4500-alerts
+  title: Máy in Ricoh đang gặp lỗi
+  host: 192.168.1.50

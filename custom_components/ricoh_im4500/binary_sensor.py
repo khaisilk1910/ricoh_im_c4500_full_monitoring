@@ -22,7 +22,7 @@ async def async_setup_entry(
 
     @callback
     def add_new() -> None:
-        keys = [key for key, metric in coordinator.data.metrics.items()
+        keys = [key for key, metric in (coordinator.data.metrics.items() if coordinator.data else [])
                 if metric.kind == "binary" and key not in added]
         if not keys:
             return
@@ -46,6 +46,13 @@ class RicohProblemBinarySensor(CoordinatorEntity[RicohCoordinator], BinarySensor
             BinarySensorDeviceClass.OPENING if key.startswith("cover_open_") or key == "any_cover_open"
             else BinarySensorDeviceClass.PROBLEM
         )
+        self._attr_icon = (
+            "mdi:printer-alert" if key == "printer_problem" else
+            "mdi:alert-outline" if key == "printer_warning" else
+            "mdi:paperclip" if key == "paper_jam" else
+            "mdi:tray-remove" if key == "paper_empty" else
+            "mdi:door-open" if "cover" in key else "mdi:printer"
+        )
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=f"Ricoh ({entry.data[CONF_HOST]})",
@@ -66,4 +73,5 @@ class RicohProblemBinarySensor(CoordinatorEntity[RicohCoordinator], BinarySensor
     @property
     def extra_state_attributes(self):
         metric = self.coordinator.data.metrics.get(self.key)
-        return metric.attributes if metric else {}
+        return {**metric.attributes, "ricoh_metric_key": self.key,
+                "ricoh_host": self.coordinator.config_entry.data[CONF_HOST]} if metric else {}

@@ -1,0 +1,13 @@
+# Sau khi cài, resource được tự thêm trong dashboard Storage mode.
+# Mở Dashboard > Edit > Add card, tìm "Ricoh IM C4500".
+# YAML này là lựa chọn cho người dùng nâng cao.
+type: custom:ricoh-im-c4500-card
+title: Ricoh IM C4500
+host: 192.168.1.50
+appearance: auto
+view: all
+show_faults: true
+show_counter: true
+show_toner: true
+show_footer: true
+compact: false

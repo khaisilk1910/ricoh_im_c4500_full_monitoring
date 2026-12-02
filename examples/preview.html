@@ -1,0 +1,12 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ricoh UI Preview</title>
+<style>body{margin:0;padding:32px;background:#e9edf4;font-family:Inter,Arial,sans-serif}.preview{max-width:540px;margin:0 auto}ha-icon{display:inline-grid;place-items:center;height:var(--mdc-icon-size,20px);width:var(--mdc-icon-size,20px);font-size:0}ha-icon:after{content:'✦';font-size:calc(var(--mdc-icon-size,20px) * .65)}</style>
+<div class="preview"><ricoh-im-c4500-card></ricoh-im-c4500-card></div>
+<script src="../custom_components/ricoh_im4500/www/ricoh-im-c4500-card.js"></script>
+<script>
+const metric=(key,state,attributes={})=>({entity_id:'sensor.ricoh_im_c4500_'+key,state:String(state),attributes:{ricoh_host:'192.168.1.50',ricoh_metric_key:key,...attributes}});
+const binary=(key,value,extra={})=>({...metric(key,value?'on':'off',extra),entity_id:'binary_sensor.ricoh_im_c4500_'+key});
+const items=[metric('summary_copy_color',18077),metric('summary_copy_bw',71971),metric('summary_print_color',323964),metric('summary_print_bw',102167),metric('summary_color_total',342041),metric('summary_bw_total',174138),metric('toner_black',30),metric('toner_cyan',50),metric('toner_magenta',60),metric('toner_yellow',40),binary('printer_problem',false),binary('printer_warning',false),metric('active_alerts',0,{alerts:[]}),metric('current_error_message','Không có cảnh báo')];
+const hass={states:Object.fromEntries(items.map(x=>[x.entity_id,x]))};
+const card=document.querySelector('ricoh-im-c4500-card'); card.setConfig({title:'Ricoh IM C4500',host:'192.168.1.50',appearance:'light'});card.hass=hass;
+</script>
+</html>

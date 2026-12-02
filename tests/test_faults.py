@@ -30,7 +30,7 @@ def fixture_alert(code, sev, desc=''):
 
 class FaultTests(unittest.TestCase):
     def test_live_ricoh_capture_ready_and_closed_covers(self):
-        raw = (ROOT.parent / 'Pasted text.txt').read_text(errors='replace')
+        raw = (ROOT / 'tests' / 'fixtures' / 'printer_mib_sample.txt').read_text(errors='replace')
         printer_mib = raw.split('1.3.6.1.2.1.43\n', 1)[1]
         parsed = dict(re.findall(r'^\.(1\.3\.6\.1\.2\.1\.43\.[0-9.]+)\s*=\s*(?:INTEGER|Counter32|STRING):\s*(.*)$', printer_mib, re.M))
         parsed = {oid: value.strip('"') for oid, value in parsed.items()}

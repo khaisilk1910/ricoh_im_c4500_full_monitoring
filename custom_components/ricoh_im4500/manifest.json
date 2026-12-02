@@ -1,13 +1,20 @@
 {
   "domain": "ricoh_im4500",
-  "name": "Ricoh IM 4500 / IM C4500 Full Counters",
-  "codeowners": [],
+  "name": "Ricoh IM C4500 Full Monitoring",
+  "codeowners": [
+    "@khaisilk1910"
+  ],
   "config_flow": true,
-  "documentation": "https://www.home-assistant.io/integrations/snmp/",
+  "documentation": "https://github.com/khaisilk1910/ricoh_im_c4500_full_monitoring#readme",
   "integration_type": "device",
   "iot_class": "local_polling",
   "requirements": [
     "pysnmp==7.1.30"
   ],
-  "version": "0.1.7"
+  "version": "0.2.0",
+  "dependencies": [
+    "http",
+    "lovelace"
+  ],
+  "issue_tracker": "https://github.com/khaisilk1910/ricoh_im_c4500_full_monitoring/issues"
 }
